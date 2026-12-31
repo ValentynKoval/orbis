@@ -24,6 +24,8 @@ It is shown in the shared Intromax portfolio on Freelancehunt.
 - Account: Valentyn's Cloudflare (`valentyn.golf@gmail.com`), URL `https://orbis-relay.valentyngolf.workers.dev`.
   The global wrangler login on this PC belongs to Maxim, so **every wrangler command for Orbis runs with
   `XDG_CONFIG_HOME='C:\Users\Valentyn\.orbis-wrangler'`** (Valentyn's login lives there). Never run `wrangler login` globally.
+  Seen 31.12.2026: wrangler 4.151 ignores that variable once `~/.wrangler` exists and silently uses Maxim's login; set
+  `USERPROFILE` to the same folder instead, and check `wrangler whoami` before any deploy.
 - The `Hub` object polls adsb.lol and Digitraffic every 90 s, keeps ship
   and plane tracks in memory, and serves JSON snapshots. One always-on object uses ~10,800 of the 13,000 free GB-s
   per day: do not add a second always-on object.
@@ -49,7 +51,7 @@ It is shown in the shared Intromax portfolio on Freelancehunt.
 - History: the hub writes one gzipped frame per kind every 5 min (planes: motion columns only; ships: full snapshot)
   into its SQLite table `frames`, keeps 25 h. `/history` lists frames, `/history/{planes|ships}/{t}` serves the gzip as-is.
 - AI analyst quota lives in the hub (`/quota/{visitorHash}`): 15 questions per visitor and 300 in total per UTC day.
-- Deploy: `cd relay && XDG_CONFIG_HOME=... npx wrangler deploy`. A deploy restarts the object; ships repopulate on the next snapshot poll.
+- Deploy: `cd relay && USERPROFILE=... npx wrangler deploy`. A deploy restarts the object; ships repopulate on the next Digitraffic poll (90 s).
 
 ## AI analyst
 
