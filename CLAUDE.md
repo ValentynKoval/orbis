@@ -24,25 +24,19 @@ It is shown in the shared Intromax portfolio on Freelancehunt.
 - Account: Valentyn's Cloudflare (`valentyn.golf@gmail.com`), URL `https://orbis-relay.valentyngolf.workers.dev`.
   The global wrangler login on this PC belongs to Maxim, so **every wrangler command for Orbis runs with
   `XDG_CONFIG_HOME='C:\Users\Valentyn\.orbis-wrangler'`** (Valentyn's login lives there). Never run `wrangler login` globally.
-- The `Hub` object polls adsb.lol every 90 s and Digitraffic, ingests the ships snapshot every 5 min, keeps ship
+- The `Hub` object polls adsb.lol and Digitraffic every 90 s, keeps ship
   and plane tracks in memory, and serves JSON snapshots. One always-on object uses ~10,800 of the 13,000 free GB-s
   per day: do not add a second always-on object.
-- **Never hold the aisstream.io WebSocket in the Durable Object.** Every incoming message counts as a request and the
-  free tier (100k/day) was exhausted by midday (error 1101 "Exceeded allowed volume of requests"), killing planes too.
-  Ships now come from `.github/workflows/ais.yml`: every 10 min `scripts/collect-ais.mjs` listens for 100 s and uploads
-  `ships.json.gz` to the GitHub release `ais` (`--clobber`, no git history growth); the hub downloads it every 5 min and keeps
-  a vessel for 1 h (`STALE_S`), so the ship count depends on snapshots arriving on time. The AIS key is a
-  repository secret (`AISSTREAM_API_KEY`); the `ais` release is a data container, not a software release.
-- **GitHub's own cron is not a clock for public repos**: `*/10` gave three runs a day (≈600 ships on the globe). The worker's
-  cron (`*/5`, `scheduled` in `relay/src/index.ts`) dispatches `ais.yml` on every other tick via `workflow_dispatch`
-  (`relay/src/ais.ts`, worker secret `GH_DISPATCH_TOKEN`: a fine-grained PAT, repository `orbis` only, Actions read/write).
-  Without the secret nothing is dispatched and only the hourly backstop schedule in `ais.yml` runs.
-  The cron itself silently never fired from 21 to 23.10 (hub stayed up on its alarm); `npx wrangler triggers deploy` revived it.
-  If `gh run list --workflow ais.yml` shows no `workflow_dispatch` runs, check `wrangler tail` for `"*/5 * * * *"` lines first.
-  Put secrets from Git Bash (`printf '%s' … | wrangler secret put`): Windows PowerShell 5.1 pipes add a BOM. Cost: 144 subrequests and
-  ~5 runner-hours a day (public repo, free); no extra Durable Object requests.
+- **Ships come from Digitraffic only (Baltic, ~600 vessels, no key).** aisstream.io, the free global stream, closed for good on
+  31.12.2026; its collector (`ais.yml`, `collect-ais.mjs`, the worker's `GH_DISPATCH_TOKEN` dispatch) was removed the same day
+  after every run failed and mailed Valentyn all night. The site reads Digitraffic itself (`src/lib/feeds/shipFeed.ts`), so ships
+  work without the relay; the hub polls it too, for the replay frames. No free global replacement is known: AISHub wants an own
+  receiver, Open Waters AIS caps free access at 100–400 square degrees. Do not claim global ship coverage in the texts.
+- **Never hold a busy WebSocket in the Durable Object**: every incoming message counts as a request (free tier 100k/day).
+- The worker's cron (`*/5`) only keeps the hub alive. It silently never fired from 21 to 23.10; `npx wrangler triggers deploy` revived it.
+  Put secrets from Git Bash (`printf '%s' … | wrangler secret put`): Windows PowerShell 5.1 pipes add a BOM.
 - Only requests with `x-orbis-key: RELAY_TOKEN` are served; Vercel holds the token (`RELAY_URL`, `RELAY_TOKEN` env).
-  Secrets on the worker: `RELAY_TOKEN`, `GH_DISPATCH_TOKEN`, `ADSB_API_KEY` (`wrangler secret put`). Local dev: `relay/.dev.vars` (ignored).
+  Secrets on the worker: `RELAY_TOKEN`, `ADSB_API_KEY` (`wrangler secret put`). Local dev: `relay/.dev.vars` (ignored).
 - OpenSky is not used: it does not answer requests from Cloudflare or Vercel (AWS) networks. Aircraft come from
   adsb.lol (ODbL), which must stay credited on the Sources page.
 - **adsb.lol needs a key** (since late October 2026; seen 04.11.2026): `re-api.adsb.lol/?all` answers 401

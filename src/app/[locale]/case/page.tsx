@@ -26,7 +26,7 @@ function Architecture() {
   );
   const arrow = (d: string) => <path d={d} fill="none" stroke="rgb(232 236 244 / 0.35)" strokeWidth={1.2} markerEnd="url(#arrow)" />;
   return (
-    <svg viewBox="0 0 880 400" className="h-auto w-full" role="img" aria-label="USGS, NASA, CelesTrak, adsb.lol, aisstream.io → Vercel routes and a Cloudflare relay → CDN → browser">
+    <svg viewBox="0 0 880 400" className="h-auto w-full" role="img" aria-label="USGS, NASA, CelesTrak, adsb.lol, Digitraffic → Vercel routes and a Cloudflare relay → CDN → browser">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 10 5 0 10z" fill="rgb(232 236 244 / 0.5)" />
@@ -35,7 +35,7 @@ function Architecture() {
       {box(10, 20, 200, 62, "USGS, NASA FIRMS", "quakes, fires")}
       {box(10, 98, 200, 62, "NASA GIBS", "yesterday's clouds")}
       {box(10, 176, 200, 62, "CelesTrak", "via GitHub Action mirror")}
-      {box(10, 254, 200, 62, "adsb.lol, aisstream.io", "aircraft, AIS stream")}
+      {box(10, 254, 200, 62, "adsb.lol, Digitraffic", "aircraft, ships")}
       {box(10, 332, 200, 62, "Google Gemini", "analyst, free tier")}
 
       {box(300, 60, 240, 120, "Vercel functions", "feed routes, cloud mask, analyst", true)}

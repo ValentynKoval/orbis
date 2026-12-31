@@ -60,10 +60,9 @@ Live: https://orbis-live.vercel.app · Case study: https://orbis-live.vercel.app
 - **Aircraft.** ~12,000 aircraft worldwide from the adsb.lol community network, refreshed every 90 seconds and
   flown along great circles on the GPU in between; each update blends from where an icon was drawn, so nothing jumps.
   Tap one for flight, registration, type, altitude, speed and its track over the last hour.
-- **Ships.** Vessels heard on the global aisstream.io AIS feed (a GitHub Action listens for about a minute every
-  ten minutes and publishes a snapshot the relay ingests) plus Finland's Digitraffic, coloured by type (cargo, tanker,
-  passenger, fishing, leisure, service), with destination, size and a four-hour track. Between snapshots they keep
-  moving along their course.
+- **Ships.** Vessels in the Baltic from Finland's Digitraffic AIS, coloured by type (cargo, tanker, passenger, fishing,
+  leisure, service), with destination, size and a recent track. Between updates they keep moving along their course.
+  (Coverage was global until aisstream.io, the free worldwide stream, closed on 31 December 2026.)
 - **Search and filters.** One box (`/` or Ctrl+K) finds satellites, flights, ships, quakes, cyclones and landmarks and flies there;
   aircraft can be filtered by altitude, ships by type.
 - **Time machine.** A 24-hour timeline: scrub to any moment or play it back at 60× or 600×. Satellites are
@@ -93,7 +92,7 @@ Live: https://orbis-live.vercel.app · Case study: https://orbis-live.vercel.app
 
 Next.js 16 (App Router), TypeScript, three.js with hand-written GLSL shaders, satellite.js, GSAP, Zustand,
 Tailwind CSS 4, Vitest. Hosted on Vercel; live traffic comes through a relay on Cloudflare Workers (one Durable
-Object polling the aircraft feed and ingesting ship snapshots); GitHub Actions mirror CelesTrak data and listen to the AIS stream.
+Object polling the aircraft feed and ship positions); GitHub Actions mirror CelesTrak data.
 
 ```
 src/engine/          renderer, camera rig, simulated clock, layers (incl. imagery tiles, aurora, Moon), shaders, SGP4 worker
@@ -101,8 +100,8 @@ src/engine/SolarSystem.ts  heliocentric scene with a floating origin
 src/app/api/*        feed routes: fetch upstream once, cache on the CDN, serve everyone
 src/lib/             astronomy, geometry, feed parsers, tour logic (unit-tested)
 src/i18n/            UA / EN dictionaries
-relay/               Cloudflare Worker + Durable Object: aircraft polling, ship snapshots, tracks, history
-scripts/             asset pipeline for NASA and Natural Earth imagery, the AIS collector, captures, timings
+relay/               Cloudflare Worker + Durable Object: aircraft and ship polling, tracks, history
+scripts/             asset pipeline for NASA and Natural Earth imagery, captures, timings
 ```
 
 ## Data and costs
@@ -122,7 +121,7 @@ one-download-per-update rule; GRIB2 decoding and the heavy GDACS geometry stay o
 | Rain radar, weather | RainViewer; Open-Meteo | Non-commercial; CC BY 4.0 |
 | Spacecraft | NASA/JPL Horizons | Public domain |
 | Aircraft | adsb.lol | ODbL 1.0 |
-| Ships | aisstream.io, Digitraffic (Fintraffic) | Free; CC BY 4.0 |
+| Ships | Digitraffic (Fintraffic) | CC BY 4.0 |
 | Earthquakes | USGS Earthquake Hazards Program | Public domain |
 | Fires | NASA FIRMS (LANCE) | Free, attribution |
 | Clouds | NASA GIBS | Free, attribution |

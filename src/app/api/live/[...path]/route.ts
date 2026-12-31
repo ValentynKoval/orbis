@@ -1,16 +1,15 @@
 import { gzipSync } from "node:zlib";
-import { after, connection, type NextRequest } from "next/server";
+import { connection, type NextRequest } from "next/server";
 import { cacheHeaders, upstreamError } from "@/lib/http";
 import { fallbackFor, shipsFor } from "@/lib/feeds/fallback";
-import { pending } from "@/lib/feeds/aisSampler";
 
 /**
  * Proxies the relay (a Cloudflare Worker). workers.dev is blocked by some
  * Ukrainian ISPs, so browsers only ever talk to this site; the CDN caches each
  * path for about as long as the relay takes to refresh it. Bodies are
  * gzipped here because Vercel's free origin-transfer allowance counts what
- * the function returns, before the CDN compresses it. Ships are sampled here
- * (lib/feeds/aisSampler), and when the relay fails the other paths are
+ * the function returns, before the CDN compresses it. Ships are read here
+ * (lib/feeds/shipFeed), and when the relay fails the other paths are
  * answered from the sources directly (lib/feeds/fallback).
  */
 const ROUTES: [RegExp, number][] = [
@@ -24,7 +23,6 @@ const ROUTES: [RegExp, number][] = [
   [/^history\/(planes|ships)\/\d+$/, 86_400],
 ];
 
-// A cold ships request listens to the AIS stream for up to 15 s.
 export const maxDuration = 30;
 
 export async function GET(_request: NextRequest, { params }: RouteContext<"/api/live/[...path]">) {
@@ -35,10 +33,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext<"/api/
   if (path.startsWith("ships")) {
     try {
       const body = await shipsFor(path);
-      // The next listen runs after this response, so the visitor never waits for it.
-      const work = pending();
-      if (work) after(() => work);
-      if (body !== null) return gzipJson(body, route[1], "ais");
+      if (body !== null) return gzipJson(body, route[1], "digitraffic");
       if (path !== "ships" && path !== "ships/names") return Response.json({ error: "Not found" }, { status: 404, headers: cacheHeaders(30) });
     } catch {
       // Fall through to the relay.

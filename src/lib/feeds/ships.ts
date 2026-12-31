@@ -52,63 +52,6 @@ export interface StaticUpdate {
   imo: number;
 }
 
-const clean = (s: unknown) => (typeof s === "string" ? s.replace(/@+/g, "").trim() : "");
-
-/** Parses one aisstream.io message. Returns null for anything we don't use. */
-export function parseAisMessage(raw: string): { position?: PositionUpdate; static?: StaticUpdate } | null {
-  let msg: {
-    MessageType: string;
-    MetaData?: { MMSI: number; ShipName?: string; time_utc?: string };
-    Message?: Record<string, Record<string, unknown>>;
-  };
-  try {
-    msg = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  const meta = msg.MetaData;
-  const body = msg.Message?.[msg.MessageType];
-  if (!meta || !body) return null;
-  const name = clean(meta.ShipName);
-  if (msg.MessageType === "PositionReport" || msg.MessageType === "StandardClassBPositionReport") {
-    const lat = Number(body.Latitude);
-    const lon = Number(body.Longitude);
-    // 91/181 are the AIS "not available" values.
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-    const heading = Number(body.TrueHeading);
-    const cog = Number(body.Cog);
-    const sog = Number(body.Sog);
-    const t = meta.time_utc ? Math.floor(Date.parse(meta.time_utc.slice(0, 19).replace(" ", "T") + "Z") / 1000) : Math.floor(Date.now() / 1000);
-    return {
-      position: {
-        mmsi: meta.MMSI,
-        lat,
-        lon,
-        sog: Number.isFinite(sog) && sog < 102.3 ? sog : 0,
-        cog: Number.isFinite(cog) && cog < 360 ? cog : 0,
-        heading: Number.isFinite(heading) && heading < 360 ? heading : null,
-        t: Number.isFinite(t) ? t : Math.floor(Date.now() / 1000),
-        name: name || undefined,
-      },
-    };
-  }
-  if (msg.MessageType === "ShipStaticData") {
-    const dim = (body.Dimension ?? {}) as { A?: number; B?: number };
-    return {
-      static: {
-        mmsi: meta.MMSI,
-        name: clean(body.Name) || name,
-        callsign: clean(body.CallSign),
-        destination: clean(body.Destination),
-        type: Number(body.Type) || 0,
-        lengthM: (dim.A ?? 0) + (dim.B ?? 0),
-        imo: Number(body.ImoNumber) || 0,
-      },
-    };
-  }
-  return null;
-}
-
 export class ShipStore {
   private vessels = new Map<number, Vessel>();
 
@@ -172,20 +115,6 @@ export class ShipStore {
       snap.age.push(Math.max(0, nowS - v.t));
     }
     return snap;
-  }
-
-  /** Everything known, as the updates that would rebuild it (tracks excluded). */
-  dump(): ShipUpdates {
-    const positions: PositionUpdate[] = [];
-    const statics: StaticUpdate[] = [];
-    for (const v of this.vessels.values()) {
-      if (!v.t) continue;
-      positions.push({ mmsi: v.mmsi, lat: v.lat, lon: v.lon, sog: v.sog, cog: v.cog, heading: v.heading, t: v.t });
-      if (v.name || v.type || v.destination) {
-        statics.push({ mmsi: v.mmsi, name: v.name, callsign: v.callsign, destination: v.destination, type: v.type, lengthM: v.lengthM, imo: v.imo });
-      }
-    }
-    return { positions, statics };
   }
 
   apply(u: ShipUpdates) {

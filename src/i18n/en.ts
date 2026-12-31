@@ -42,7 +42,7 @@ export const en = {
     },
     sea: {
       title: "The roads at sea",
-      body: "{count} vessels reported their position in the last hour. Follow the lines they draw: the Strait of Malacca, the English Channel, the Suez approaches. Cargo ships are teal, tankers blue, passenger ships white.",
+      body: "{count} vessels in the Baltic reported their position in the last hour. Follow the lines they draw: the Gulf of Finland, the ferries to Stockholm and Tallinn, the lanes towards the Danish straits. Cargo ships are teal, tankers blue, passenger ships white.",
     },
     ground: {
       title: "The ground is never still",
@@ -233,7 +233,7 @@ export const en = {
       intro: { title: "The Earth, right now", text: "Clouds from the last satellite pass, city lights on the night side, and every tracked object moving in real time." },
       iss: { title: "The International Space Station", text: "Seven people, 400 km up, 7.7 km/s. Its position comes from today's orbital elements, recomputed every frame." },
       planes: { title: "The busiest sky", text: "Thousands of aircraft are reporting their position right now; this is where they crowd together." },
-      ships: { title: "The roads at sea", text: "Vessels heard on AIS in the last hour. Lines are the lanes they follow." },
+      ships: { title: "The roads at sea", text: "Vessels heard on AIS in the Baltic in the last hour. Lines are the lanes they follow." },
       quake: { title: "The strongest quake of the day", text: "USGS reports it within minutes; the rings ripple from the epicentre." },
       storm: { title: "The strongest storm on the planet", text: "A tropical cyclone tracked by GDACS: the path it took and, dashed ahead of it, where forecasters expect it to go." },
       fires: { title: "Fire, seen from orbit", text: "Heat sources picked up by the NOAA-20 satellite in the past day. Brighter is hotter." },
@@ -397,11 +397,6 @@ export const en = {
         url: "https://adsb.lol",
       },
       {
-        name: "Ships: aisstream.io",
-        text: "Global terrestrial AIS stream (position reports and static ship data), received by our relay and passed on as snapshots.",
-        url: "https://aisstream.io",
-      },
-      {
         name: "Ships: Digitraffic",
         text: "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY. Baltic Sea AIS positions and vessel metadata.",
         url: "https://www.digitraffic.fi/en/marine-traffic/",
@@ -511,7 +506,7 @@ export const en = {
       ["~16,000", "satellites propagated in the browser"],
       ["0.3 m", "per pixel at the closest zoom"],
       ["~12,000", "aircraft, refreshed every 90 s"],
-      ["~22,000", "ships from a global AIS stream"],
+      ["~600", "ships in the Baltic, live from AIS"],
       ["24 h", "of traffic recorded for replay"],
       ["$0", "per month to run"],
     ],
@@ -522,7 +517,7 @@ export const en = {
       },
       {
         title: "How the data flows",
-        body: "Visitors never call a data provider. Feed routes on Vercel fetch each source once and the CDN serves everyone from cache. A single Cloudflare Durable Object holds the global AIS WebSocket, polls the aircraft feed and Digitraffic, keeps tracks, and writes a 5-minute frame of all traffic into its own SQLite storage for the replay. Satellite element sets reach the site through a GitHub Action mirror, because CelesTrak allows one download per update.",
+        body: "Visitors never call a data provider. Feed routes on Vercel fetch each source once and the CDN serves everyone from cache. A single Cloudflare Durable Object polls the aircraft feed and Digitraffic's AIS positions, keeps tracks, and writes a 5-minute frame of all traffic into its own SQLite storage for the replay. Satellite element sets reach the site through a GitHub Action mirror, because CelesTrak allows one download per update.",
       },
       {
         title: "Drawing the planet",
@@ -551,7 +546,7 @@ export const en = {
       ["Free sub-metre imagery is rare", "Keyless Esri and Bing tiles work but their terms forbid it; Google and Mapbox want a card. The site uses EOX Sentinel-2 (10 m, keyless, non-commercial) everywhere and Esri World Imagery through ArcGIS Location Platform's free tier, with the key restricted to the domain."],
       ["NOAA's OPeNDAP server is gone", "GFS is now only served as GRIB2, so the site carries its own decoder for the packing NOAA uses, checked against two differently cut files to the last bit."],
       ["A washed-out sky", "Light added to an already display-encoded frame turned a sunlit desert white. The atmosphere now blends as a veil whose opacity is the light it hides, and its sample points are jittered so the steps never show as arcs."],
-      ["One always-on object, and only one", "An outbound WebSocket keeps the Durable Object awake around the clock: about 10,800 of the 13,000 free GB-seconds a day."],
+      ["One always-on object, and only one", "Polling every 90 seconds keeps the Durable Object awake around the clock: about 10,800 of the 13,000 free GB-seconds a day."],
     ],
     stackTitle: "Stack",
     stack: [

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildPlaneSnapshot } from "../../src/lib/feeds/adsb";
-import { aisDispatchDue } from "./ais";
 import { ShipKind, shipKind } from "../../src/lib/feeds/live";
-import { parseAisMessage, ShipStore } from "../../src/lib/feeds/ships";
+import { digitrafficPositions, digitrafficStatics } from "../../src/lib/feeds/digitraffic";
+import { ShipStore } from "../../src/lib/feeds/ships";
 
 describe("adsb.lol snapshot", () => {
   it("converts units, flags emergencies and drops stale or anonymous aircraft", () => {
@@ -25,38 +25,37 @@ describe("adsb.lol snapshot", () => {
 });
 
 describe("AIS", () => {
-  const position = (mmsi: number, lat: number, time: string) =>
-    JSON.stringify({
-      MessageType: "PositionReport",
-      MetaData: { MMSI: mmsi, ShipName: "INFINITY   ", time_utc: `${time}.123456 +0000 UTC` },
-      Message: { PositionReport: { Latitude: lat, Longitude: 23.6, Sog: 12.3, Cog: 231.4, TrueHeading: 511 } },
+  const fix = (mmsi: number, lat: number, time: string, extra = {}) =>
+    digitrafficPositions({
+      features: [{ mmsi, geometry: { coordinates: [23.6, lat] }, properties: { sog: 12.3, cog: 231.4, heading: 511, timestampExternal: Date.parse(time), ...extra } }],
     });
 
-  it("parses position reports and treats 511 heading as unknown", () => {
-    const p = parseAisMessage(position(339000037, 37.9, "2026-10-21 13:00:50"))?.position;
-    expect(p).toMatchObject({ mmsi: 339000037, lat: 37.9, sog: 12.3, heading: null, name: "INFINITY" });
-    expect(p?.t).toBe(Date.UTC(2026, 9, 21, 13, 0, 50) / 1000);
-  });
-
-  it("rejects the AIS 'not available' position", () => {
-    expect(parseAisMessage(position(1, 91, "2026-10-21 13:00:50"))).toBeNull();
+  it("reads Digitraffic positions and treats the AIS 'not available' values as unknown", () => {
+    const [p] = fix(230000037, 59.9, "2026-12-31T08:00:50.400Z");
+    expect(p).toEqual({ mmsi: 230000037, lat: 59.9, lon: 23.6, sog: 12.3, cog: 231.4, heading: null, t: Date.UTC(2026, 11, 31, 8, 0, 50) / 1000 });
+    expect(fix(1, 59, "2026-12-31T08:00:00Z", { sog: 102.3, cog: 360, heading: 90 })[0]).toMatchObject({ sog: 0, cog: 0, heading: 90 });
+    expect(fix(1, 91, "2026-12-31T08:00:00Z")).toEqual([]);
   });
 
   it("keeps the newest fix, samples a track and maps ship types", () => {
     const store = new ShipStore();
-    store.position(parseAisMessage(position(7, 10, "2026-10-21 13:00:00"))!.position!);
-    store.position(parseAisMessage(position(7, 11, "2026-10-21 13:01:00"))!.position!);
-    store.position(parseAisMessage(position(7, 12, "2026-10-21 13:05:00"))!.position!);
-    store.position(parseAisMessage(position(7, 9, "2026-10-21 12:00:00"))!.position!);
-    store.static({ mmsi: 7, name: "EVER GIVEN", callsign: "H3RC", destination: "ROTTERDAM", type: 71, lengthM: 400, imo: 9811000 });
+    for (const p of [
+      ...fix(7, 58, "2026-12-31T08:00:00Z"),
+      ...fix(7, 59, "2026-12-31T08:01:00Z"),
+      ...fix(7, 60, "2026-12-31T08:05:00Z"),
+      ...fix(7, 57, "2026-12-31T07:00:00Z"),
+    ])
+      store.position(p);
+    for (const s of digitrafficStatics([{ mmsi: 7, name: "FINNMAID ", callSign: "OJMI", destination: "DE TRV", shipType: 71, imo: 9319466, referencePointA: 190, referencePointB: 28 }])) store.static(s);
     const d = store.detail(7)!;
-    expect(d.lat).toBe(12);
+    expect(d.lat).toBe(60);
     expect(d.track.length / 3).toBe(2);
     expect(d.kind).toBe(ShipKind.Cargo);
-    const snap = store.snapshot(Date.UTC(2026, 9, 21, 13, 6));
+    expect(d.lengthM).toBe(218);
+    const snap = store.snapshot(Date.UTC(2026, 11, 31, 8, 6));
     expect(snap.ids).toEqual([7]);
     expect(snap.age).toEqual([60]);
-    expect(store.names()).toEqual({ ids: [7], names: ["EVER GIVEN"] });
+    expect(store.names()).toEqual({ ids: [7], names: ["FINNMAID"] });
   });
 
   it("groups AIS type codes", () => {
@@ -68,15 +67,5 @@ describe("AIS", () => {
       ShipKind.Service,
       ShipKind.Other,
     ]);
-  });
-});
-
-describe("ships collector dispatch", () => {
-  it("fires on every other five-minute cron tick", () => {
-    const at = (iso: string) => Date.parse(iso);
-    expect(aisDispatchDue(at("2026-10-23T14:00:00Z"))).toBe(true);
-    expect(aisDispatchDue(at("2026-10-23T14:05:00Z"))).toBe(false);
-    expect(aisDispatchDue(at("2026-10-23T14:10:00.250Z"))).toBe(true);
-    expect(aisDispatchDue(at("2026-10-23T14:55:00Z"))).toBe(false);
   });
 });

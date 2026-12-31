@@ -107,7 +107,7 @@ test.describe("live globe", () => {
 
 test("sources credit every data provider", async ({ page }) => {
   await page.goto("/en/sources");
-  for (const name of ["CelesTrak", "adsb.lol", "aisstream.io", "Digitraffic", "USGS", "NASA FIRMS", "NASA GIBS", "NOAA GFS", "GDACS", "Natural Earth", "OpenStreetMap", "d3-celestial", "NASA/Goddard SVS"]) {
+  for (const name of ["CelesTrak", "adsb.lol", "Digitraffic", "USGS", "NASA FIRMS", "NASA GIBS", "NOAA GFS", "GDACS", "Natural Earth", "OpenStreetMap", "d3-celestial", "NASA/Goddard SVS"]) {
     await expect(page.getByRole("heading", { name: new RegExp(name) })).toBeVisible();
   }
   await expect(page.getByText("ODbL").first()).toBeVisible();

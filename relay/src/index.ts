@@ -1,4 +1,3 @@
-import { aisDispatchDue, dispatchAis } from "./ais";
 import { Hub, type Env } from "./hub";
 
 export { Hub };
@@ -10,18 +9,14 @@ export { Hub };
  */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const ingest = request.method === "POST" && new URL(request.url).pathname === "/ships/ingest";
-    if (request.method !== "GET" && !ingest) return new Response("Method not allowed", { status: 405 });
+    if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
     if (request.headers.get("x-orbis-key") !== env.RELAY_TOKEN) return new Response("Forbidden", { status: 403 });
     const hub = env.HUB.get(env.HUB.idFromName("global"));
     return hub.fetch(request);
   },
 
-  /** Keeps the hub alive and its alarm armed, and starts the ships collector every ten minutes. */
-  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    if (env.GH_DISPATCH_TOKEN && aisDispatchDue(event.scheduledTime)) {
-      ctx.waitUntil(dispatchAis(env.GH_DISPATCH_TOKEN).catch((err) => console.error("ais dispatch", err instanceof Error ? err.message : err)));
-    }
+  /** Keeps the hub alive and its alarm armed. */
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const hub = env.HUB.get(env.HUB.idFromName("global"));
     await hub.fetch("https://hub/health");
   },

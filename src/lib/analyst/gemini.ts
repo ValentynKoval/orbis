@@ -55,7 +55,7 @@ const TOOLS = [
   },
   {
     name: "get_ships",
-    description: "Live vessels (AIS), sorted by speed. Returns counts by kind and the top matches.",
+    description: "Live vessels (AIS) in the Baltic Sea only, sorted by speed. Returns counts by kind and the top matches. No data for other seas: say so instead of answering zero.",
     parameters: {
       type: "OBJECT",
       properties: {

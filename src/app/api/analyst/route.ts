@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { connection, type NextRequest } from "next/server";
 import { runAnalyst, type AnalystData } from "@/lib/analyst/gemini";
 import type { AnalystRequest, AnalystResponse } from "@/lib/analyst/protocol";
-import type { PlaneSnapshot, ShipSnapshot } from "@/lib/feeds/live";
+import type { PlaneSnapshot } from "@/lib/feeds/live";
+import { liveShips } from "@/lib/feeds/shipFeed";
 import type { Quake } from "@/lib/feeds/quakes";
 import type { FireGrid } from "@/lib/feeds/fires";
 import type { CloseApproach } from "@/lib/feeds/bodies";
@@ -75,14 +76,11 @@ export async function POST(request: NextRequest) {
         return parseTle(await res.text());
       }),
     planes: () => cached("planes", 60_000, () => getJson<PlaneSnapshot>(`${relay}/planes`, relayHeaders)),
-    ships: () =>
-      cached("ships", 60_000, async () => {
-        const [snap, names] = await Promise.all([
-          getJson<ShipSnapshot>(`${relay}/ships`, relayHeaders),
-          cached("names", 900_000, () => getJson<{ ids: number[]; names: string[] }>(`${relay}/ships/names`, relayHeaders)),
-        ]);
-        return { snap, names: new Map(names.ids.map((id, i) => [id, names.names[i]])) };
-      }),
+    ships: async () => {
+      const store = await liveShips();
+      const names = store.names();
+      return { snap: store.snapshot(Date.now()), names: new Map(names.ids.map((id, i) => [id, names.names[i]])) };
+    },
     quakes: () => cached("quakes", 60_000, () => getJson<{ quakes: Quake[] }>(`${origin}/api/quakes`).then((d) => d.quakes)),
     fires: () => cached("fires", 600_000, () => getJson<FireGrid>(`${origin}/api/fires`)),
     approaches: () => cached("approaches", 3_600_000, () => getJson<{ approaches: CloseApproach[] }>(`${origin}/api/approaches`).then((d) => d.approaches)),
